@@ -34,6 +34,7 @@ shellcheck \
   .chezmoiscripts/run_once_after_2026-09-16-cleanup-superpowers.sh \
   private_dot_claude/statusline-command.sh \
   private_dot_local/bin/executable_zellij-welcome \
+  private_dot_local/bin/executable_tailscale-exit-node-auto \
   "private_Library/private_Application Support/private_obsidian/modify_obsidian.json"
 
 # Sourced snippet with no shebang, so the shell dialect is given explicitly.
@@ -46,7 +47,7 @@ echo "✓ Shellcheck passed!"
 description = "Run unit tests"
 run = """
 echo "Running unit tests..."
-bats test/aerospace/ test/claude/ test/iterm/ test/obsidian/ test/zellij/
+bats test/aerospace/ test/claude/ test/iterm/ test/obsidian/ test/tailscale/ test/zellij/
 mise run '//private_dot_local/lib/aerospace-workspaces:test'
 mise run '//private_dot_local/lib/cmd-notify:test'
 mise run '//private_dot_local/lib/zellij-gc:test'

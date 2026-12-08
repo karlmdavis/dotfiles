@@ -141,6 +141,12 @@ Everything else (the `dot_*`, `private_dot_*`, and `private_Library/` entries) i
     see also: [applier](.chezmoiscripts/run_onchange_after_macos_default_apps.sh.tmpl).
 - [SSH](https://www.openssh.com/):
     [`~/.ssh/`](private_dot_ssh/).
+- [Tailscale](https://tailscale.com/) exit node switcher (macOS; exit node on everywhere except at home):
+    [`~/.local/bin/tailscale-exit-node-auto`](private_dot_local/bin/executable_tailscale-exit-node-auto),
+    see also: [LaunchAgent](private_Library/private_LaunchAgents/local.tailscale-exit-node-auto.plist.tmpl),
+    [its loader](.chezmoiscripts/run_onchange_after_tailscale_exit_node_auto.sh.tmpl),
+    [per-machine config](dot_config/tailscale-exit-node-auto/create_config.sh), and the
+    [iPhone/iPad setup notes](docs/notes/2026-12-08-tailscale-exit-node-ios.md).
 - [System packages (Homebrew + apt)](https://brew.sh/):
     [manifest](.chezmoidata/system_packages_autoinstall.yaml),
     see also: [installer](.chezmoiscripts/run_onchange_system_packages_autoinstall.sh.tmpl).
