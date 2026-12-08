@@ -54,7 +54,7 @@ ssh_call_count() {
 }
 
 @test "each remote profile connects with ssh to its own host and asks for a terminal" {
-  for host in eddings mantis scaleway-mini; do
+  for host in eddings mantis scaleway-mini wilson; do
     rm -f "$RECORD/ssh-calls"
     run_profile "$host"
     [ "$status" -eq 0 ]
