@@ -76,6 +76,13 @@ _pp "$HOME/.local/bin"
 # CMS: trust the corporate (Zscaler) root CA for Node TLS (only when the cert is present, so Node
 # doesn't warn on every invocation if it hasn't been deployed yet).
 [ -f "$HOME/ZscalerRootCertificate-2048-SHA256.crt" ] && export NODE_EXTRA_CA_CERTS="$HOME/ZscalerRootCertificate-2048-SHA256.crt"
+# CMS: point OpenSSL/rustls/requests-based tools (uv, pip, git, curl, Hermes' child processes) at a
+# complete CA bundle. Homebrew's ca-certificates merges keychain roots (incl. Zscaler) into the
+# Mozilla set and stays current via `brew upgrade`, so this only ever adds trust.
+if [ -f /opt/homebrew/etc/ca-certificates/cert.pem ]; then
+  export SSL_CERT_FILE=/opt/homebrew/etc/ca-certificates/cert.pem
+  export REQUESTS_CA_BUNDLE="$SSL_CERT_FILE"
+fi
 
 {{ end -}}
 # Use Helix as the default editor (matches nushell), when present.

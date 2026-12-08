@@ -134,7 +134,7 @@ For platform/OS differences (when to use `.chezmoiignore` vs template conditiona
 **Environment-Specific Configuration:**
 The system prompts during `chezmoi init` for `systemType` (personal/cms), which sets `.isCMS` variable used throughout templates for environment-specific settings like:
 - CMS: Sets `CTKEY_USERNAME` for AWS CLI token management
-- CMS: Configures `NODE_EXTRA_CA_CERTS` for Zscaler certificate
+- CMS: Configures `NODE_EXTRA_CA_CERTS` for the Zscaler certificate, and `SSL_CERT_FILE`/`REQUESTS_CA_BUNDLE` to Homebrew's keychain-merged CA bundle (for uv, pip, git, curl, Hermes)
 
 **Cross-shell PATH/utility setup:**
 One canonical utility list is shared across shells.

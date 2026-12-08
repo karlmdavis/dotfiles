@@ -32,6 +32,13 @@ use std/util 'path add'
 # Trust the corporate (Zscaler) root CA for Node TLS (only when the cert is present).
 let zscaler_cert = ($nu.home-dir | path join "ZscalerRootCertificate-2048-SHA256.crt")
 if ($zscaler_cert | path exists) { $env.NODE_EXTRA_CA_CERTS = $zscaler_cert }
+# Point OpenSSL/rustls/requests-based tools (uv, pip, git, curl, Hermes' child processes) at a
+# complete CA bundle: Homebrew's ca-certificates merges keychain roots (incl. Zscaler) into Mozilla's.
+let brew_ca_bundle = "/opt/homebrew/etc/ca-certificates/cert.pem"
+if ($brew_ca_bundle | path exists) {
+  $env.SSL_CERT_FILE = $brew_ca_bundle
+  $env.REQUESTS_CA_BUNDLE = $brew_ca_bundle
+}
 {{- end }}
 
 # Personal scripts kept under version control or as scratch tooling.
