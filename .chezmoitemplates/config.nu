@@ -143,7 +143,15 @@ if ( ("TERM" in $env) and ($env.TERM == 'linux') ) or ("NO_NERD_FONT" in $env) {
 }
 
 if (which starship | is-not-empty) {
-    starship init nu | save -f ($nu.data-dir | path join "vendor/autoload/starship.nu")
+    # starship's init sets PROMPT_MULTILINE_INDICATOR to a pre-rendered ANSI string, and nushell
+    # exports every string env var to external commands. Some can't carry control characters:
+    # Hermes copies its whole env into a launchd plist, which rejects them, so its gateway (and
+    # `hermes desktop`) failed to start. A closure renders the same indicator but is never
+    # exported, so it's appended to run right after starship's own init.
+    [
+        (starship init nu)
+        "\n# Appended by config.nu: keep the ANSI indicator out of external commands' env.\n$env.PROMPT_MULTILINE_INDICATOR = {|| ^starship prompt --continuation }\n"
+    ] | str join | save -f ($nu.data-dir | path join "vendor/autoload/starship.nu")
 }
 
 # mise — tool version manager. Generates a nushell module that rewrites PATH on each `cd` based on the
