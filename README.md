@@ -115,7 +115,8 @@ Everything else (the `dot_*`, `private_dot_*`, and `private_Library/` entries) i
 
 - [Claude Code](https://docs.claude.com/en/docs/claude-code/overview):
     [`~/.claude/settings.json` generator script](private_dot_claude/modify_settings.json.tmpl),
-    see also: [plugins / marketplaces / MCPs](private_dot_claude/plugins/).
+    see also: [plugins / marketplaces / MCPs](private_dot_claude/plugins/),
+    [installer](.chezmoiscripts/run_onchange_install_claude_code.sh).
 - [Helix](https://helix-editor.com/):
     [`~/.config/helix/`](dot_config/helix/).
 - [Vim](https://www.vim.org/):
