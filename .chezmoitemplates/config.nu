@@ -111,6 +111,49 @@ alias td = npx --package={{ .tools.todoist_cli }} -- td
 # `chezmoi-ddiff` — `chezmoi diff` rendered by difftastic (see dot_config/chezmoi/chezmoi-ddiff.toml.tmpl).
 alias chezmoi-ddiff = chezmoi diff --config ~/.config/chezmoi/chezmoi-ddiff.toml
 
+{{ if eq .chezmoi.os "darwin" -}}
+##
+# KeePassXC: `kp <command> [args]`.
+#
+# Runs keepassxc-cli against $env.KP_DATABASE, unlocked with the master password stored in the macOS
+# Keychain item named $env.KP_KEYCHAIN_SERVICE (account: $USER). Create that item with an empty
+# trusted-app list so macOS confirms every unlock (click "Allow", never "Always Allow"):
+#     security add-generic-password -a $env.USER -s <service> -l <label> -T "" -w
+# The password streams from `security` straight into keepassxc-cli's stdin: it never lands in a
+# variable, an argument list, or shell history. Override either setting in local.nu.
+#
+# Examples:
+#     kp ls                    kp search docker         kp show "CMS EUA Login"
+#     kp clip "CMS EUA Login"  kp totp "CMS EUA Login"  kp generate -L 24
+#
+# `kp totp <entry>` is shorthand for `show --totp`. `generate` / `diceware` / `estimate` skip the
+# unlock. Commands that read stdin (`add -p`, `edit -p`, `open`) can't work through `kp`, since
+# stdin carries the master password: use `--generate`, or run keepassxc-cli directly.
+##
+{{- if .isCMS }}
+$env.KP_DATABASE = ($env.KP_DATABASE? | default ($nu.home-dir | path join 'cms-passwords.kdbx'))
+$env.KP_KEYCHAIN_SERVICE = ($env.KP_KEYCHAIN_SERVICE? | default 'keepassxc-cms')
+{{- end }}
+# (An if/else chain, not early `return`s: `return` after an external drops its output from the pipeline.)
+def --wrapped kp [command?: string, ...args] {
+    if $command == null or $command in ['help' '-h' '--help'] {
+        ^keepassxc-cli --help
+    } else if $command in ['generate' 'diceware' 'estimate'] {
+        ^keepassxc-cli $command ...$args
+    } else {
+        let database = $env.KP_DATABASE? | default ''
+        let service = $env.KP_KEYCHAIN_SERVICE? | default ''
+        if ($database | is-empty) or ($service | is-empty) {
+            error make { msg: 'kp: set $env.KP_DATABASE and $env.KP_KEYCHAIN_SERVICE (e.g. in local.nu)' }
+        }
+        let cli_command = if $command == 'totp' { 'show' } else { $command }
+        let cli_flags = if $command == 'totp' { ['--totp'] } else { [] }
+        ^security find-generic-password -a $env.USER -s $service -w
+        | ^keepassxc-cli $cli_command --quiet ...$cli_flags $database ...$args
+    }
+}
+{{- end }}
+
 
 ##
 # Other Configuration
