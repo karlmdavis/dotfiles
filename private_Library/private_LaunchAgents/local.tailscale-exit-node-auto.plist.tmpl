@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Runs tailscale-exit-node-auto whenever the network configuration changes, so that the Tailscale
+  exit node is on everywhere except at home. See ~/.local/bin/tailscale-exit-node-auto.
+
+  WatchPaths: macOS rewrites these when an interface joins or leaves a network. StartInterval is
+  the fallback for a change that touches neither. The script changes nothing unless the exit node
+  is in the wrong state, so running it often is cheap, and its own change to the network
+  configuration (which fires WatchPaths again) settles after one more run.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.tailscale-exit-node-auto</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{ .chezmoi.homeDir }}/.local/bin/tailscale-exit-node-auto</string>
+    <string>run</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>WatchPaths</key>
+  <array>
+    <string>/Library/Preferences/SystemConfiguration</string>
+    <string>/private/var/run/resolv.conf</string>
+  </array>
+  <key>StartInterval</key>
+  <integer>60</integer>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
+  <key>ProcessType</key>
+  <string>Background</string>
+</dict>
+</plist>

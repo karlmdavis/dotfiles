@@ -99,6 +99,27 @@ The repository uses a sophisticated template hierarchy:
     pre-approve it, so the script sets only the types whose default differs, and an apply with
     nobody at the screen waits on those dialogs.
 
+**Tailscale exit node (macOS):**
+- `private_dot_local/bin/executable_tailscale-exit-node-auto` - Turns the Tailscale exit node off on
+    the home network and on everywhere else, since Tailscale has no "trusted network" setting.
+    "Home" is a physical router whose MAC is listed in the per-machine config; the MAC is read from
+    the macOS network store with `scutil`, because `arp` and `ndp` no longer show hardware addresses.
+    An unlisted or unknown router counts as away, so it fails toward the exit node.
+    The rule is applied once per network connection, not continuously: the last network is kept in
+    `~/.local/state/tailscale-exit-node-auto/last-network`, and while it is unchanged an exit node
+    turned on or off by hand in Tailscale is left alone.
+    Going offline and rejoining the same network counts as a new connection.
+    Subcommands: `status` (shows what it sees, changes nothing), `run --force` (apply the rule now),
+    `pause`, `resume`.
+    Tested by `test/tailscale/`.
+- `private_Library/private_LaunchAgents/local.tailscale-exit-node-auto.plist.tmpl` - Runs it on every
+    network configuration change, and once a minute as a fallback.
+- `.chezmoiscripts/run_onchange_after_tailscale_exit_node_auto.sh.tmpl` - Reloads that LaunchAgent
+    when the plist changes.
+- `dot_config/tailscale-exit-node-auto/create_config.sh` - Becomes the machine-local
+    `~/.config/tailscale-exit-node-auto/config.sh` (created once): the exit node to use and the home
+    router MACs, which stay out of the repo.
+
 **Obsidian (macOS):**
 - Installed by the `obsidian` cask in the package manifest, which also links the `obsidian` command.
 - Opens `.md` files, via its entry in `.chezmoidata/default_apps.yaml`.

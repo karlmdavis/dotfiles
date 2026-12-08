@@ -1,0 +1,268 @@
+#!/bin/bash
+
+##
+# tailscale-exit-node-auto — use a Tailscale exit node everywhere except on the home network.
+#
+# Tailscale has no "trusted network" setting, so this decides it per network change: a LaunchAgent
+# (~/Library/LaunchAgents/local.tailscale-exit-node-auto.plist) runs it whenever the network
+# configuration changes, and once a minute as a fallback.
+#
+# "Home" means that the router of a physical interface has one of the MAC addresses listed in
+# ~/.config/tailscale-exit-node-auto/config.sh. The router's MAC is read from the system's network
+# store (`scutil`), which is where macOS itself records it: `arp` and `ndp` no longer show
+# hardware addresses to ordinary processes. That works for Wi-Fi and wired alike, and needs no
+# Location permission, unlike the Wi-Fi name.
+#
+# The rule fails toward the exit node: a router that is not listed, or whose MAC is not known
+# (yet), counts as "away".
+#
+# The rule is applied once per network connection, not continuously: the network it was last
+# applied to is remembered, and while that is unchanged nothing is touched. So turning the exit
+# node on or off by hand in Tailscale sticks until the connection changes. Dropping off a network
+# and rejoining it counts as a change, because being offline is remembered as a network too.
+#
+# It never changes Tailscale when there is no physical router (offline), when Tailscale is not
+# running, or when paused. In the last two cases it also does not remember the network, so the
+# rule is still applied once Tailscale is back.
+#
+# Usage:
+#   tailscale-exit-node-auto               apply the rule if the network changed (what the
+#                                          LaunchAgent runs)
+#   tailscale-exit-node-auto run --force   apply the rule now, changed network or not
+#   tailscale-exit-node-auto status        show what it sees and would do, and change nothing
+#   tailscale-exit-node-auto pause         leave the exit node alone until `resume`
+#   tailscale-exit-node-auto resume        go back to the above, applying the rule at once
+##
+
+set -u
+
+prog=tailscale-exit-node-auto
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/$prog"
+config="$config_dir/config.sh"
+paused="$config_dir/paused"
+log="$HOME/Library/Logs/$prog.log"
+# The network that the rule was last applied to: the location, then the routers.
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/$prog"
+state="$state_dir/last-network"
+
+# launchd starts this with the system default PATH, which has neither of these. They go last, so
+# that a caller's own PATH still wins.
+PATH="$PATH:/usr/local/bin:/opt/homebrew/bin"
+
+# Defaults, for a machine whose config file is missing: every network is "away".
+EXIT_NODE="auto:any"
+HOME_GATEWAY_MACS=()
+if [ -r "$config" ]; then
+  # shellcheck source=/dev/null
+  . "$config"
+fi
+
+# Prints a MAC address in lower case with two digits per part, so that "0:1C:..." (as macOS tools
+# print it) and "00-1c-..." compare equal.
+normalize_mac() {
+  local IFS=: part out=""
+  # Unquoted on purpose: split into the parts.
+  for part in $(printf '%s' "$1" | tr 'A-F-' 'a-f:'); do
+    [ "${#part}" -eq 1 ] && part="0$part"
+    out="${out:+$out:}$part"
+  done
+  printf '%s' "$out"
+}
+
+# Prints the value of top-level <key> in a `scutil` dictionary dump (nested ones are indented more).
+field() {
+  printf '%s\n' "$2" | awk -v key="$1" '/^  [^ ]/ && $1 == key && $2 == ":" { print $3; exit }'
+}
+
+# Prints one line per physical interface that has a router: "<interface> <router-ip> <mac or ->".
+# Tunnels (Tailscale's own utun, other VPNs) are left out: they say nothing about where we are.
+gateways() {
+  local key info iface router mac
+  for key in $(printf 'list State:/Network/Service/[^/]+/IPv4\n' | scutil | awk '/State:/ { print $NF }'); do
+    info=$(printf 'show %s\n' "$key" | scutil)
+    iface=$(field InterfaceName "$info")
+    router=$(field Router "$info")
+    mac=$(field ARPResolvedHardwareAddress "$info")
+    [ -n "$router" ] || continue
+    case "$iface" in
+      '' | utun* | ipsec* | ppp*) continue ;;
+    esac
+    [ -n "$mac" ] && mac=$(normalize_mac "$mac")
+    printf '%s %s %s\n' "$iface" "$router" "${mac:--}"
+  done
+}
+
+# Whether <mac> is one of the configured home routers.
+is_home_mac() {
+  local home_mac
+  # The `+` form, because bash 3.2 treats an empty array as unset under `set -u`.
+  for home_mac in ${HOME_GATEWAY_MACS[@]+"${HOME_GATEWAY_MACS[@]}"}; do
+    [ "$(normalize_mac "$home_mac")" = "$1" ] && return 0
+  done
+  return 1
+}
+
+# Prints "home", "away" or "offline" for the output of `gateways`.
+location() {
+  local iface router mac seen=""
+  while read -r iface router mac; do
+    [ -n "$iface" ] || continue
+    seen=yes
+    if [ "$mac" != - ] && is_home_mac "$mac"; then
+      echo home
+      return
+    fi
+  done <<EOF
+$1
+EOF
+  if [ -n "$seen" ]; then echo away; else echo offline; fi
+}
+
+# Prints <key-path> from Tailscale's status JSON, or nothing if it is absent. `plutil` ships with
+# macOS, which spares the LaunchAgent a dependency on jq.
+status_value() {
+  printf '%s' "$2" | /usr/bin/plutil -extract "$1" raw -o - - 2>/dev/null
+}
+
+log_line() {
+  mkdir -p "$(dirname "$log")" 2>/dev/null
+  printf '%s %s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$1" >>"$log" 2>/dev/null
+}
+
+# Records <signature> as the network the rule was last applied to. Written whole and renamed into
+# place, so that a run cut short cannot leave half a file to compare against.
+remember() {
+  mkdir -p "$state_dir" &&
+    printf '%s\n' "$1" >"$state.$$" &&
+    mv -f "$state.$$" "$state"
+}
+
+# Works out what is wanted and what is, into the variables that `run` and `status` share.
+# <force> is "yes" to apply the rule even though the network has not changed.
+survey() {
+  local force="$1" last=""
+  gws=$(gateways | sort)
+  where=$(location "$gws")
+  # Through $(...) on both sides of the comparison, which drops the trailing newlines alike.
+  signature=$(printf '%s\n%s\n' "$where" "$gws")
+  changed=yes
+  if [ -r "$state" ]; then
+    last=$(cat "$state")
+    [ "$signature" = "$last" ] && changed=no
+  fi
+  backend=""
+  current=""
+  if ts_json=$(tailscale status --json 2>/dev/null); then
+    backend=$(status_value BackendState "$ts_json")
+    current=$(status_value ExitNodeStatus.ID "$ts_json")
+  fi
+
+  # action: "on", "off", or "none"; reason: why, for `status`; settled: whether this network
+  # has now been dealt with, and so is to be remembered.
+  action=none
+  settled=no
+  if [ -e "$paused" ]; then
+    reason="paused (run '$prog resume' to undo)"
+  elif [ "$backend" != Running ]; then
+    reason="Tailscale is not running (state: ${backend:-unknown})"
+  elif [ "$changed" = no ] && [ "$force" != yes ]; then
+    reason="network unchanged; manual setting left alone"
+  elif [ "$where" = offline ]; then
+    settled=yes
+    reason="no physical network"
+  elif [ "$where" = home ]; then
+    settled=yes
+    if [ -n "$current" ]; then
+      action=off
+      reason="at home, exit node is on"
+    else
+      reason="at home, exit node already off"
+    fi
+  else
+    settled=yes
+    if [ -z "$current" ]; then
+      action=on
+      reason="away, exit node is off"
+    else
+      reason="away, exit node already on"
+    fi
+  fi
+}
+
+# <force>: see `survey`.
+apply() {
+  local routers
+  survey "$1"
+  routers=$(echo "$gws" | tr '\n' ';')
+  case "$action" in
+    on)
+      if out=$(tailscale set --exit-node="$EXIT_NODE" --exit-node-allow-lan-access=true 2>&1); then
+        log_line "away: exit node on ($EXIT_NODE); routers: $routers"
+      else
+        log_line "away: turning the exit node on FAILED: $out"
+        return 1
+      fi
+      ;;
+    off)
+      if out=$(tailscale set --exit-node= 2>&1); then
+        log_line "home: exit node off; routers: $routers"
+      else
+        log_line "home: turning the exit node off FAILED: $out"
+        return 1
+      fi
+      ;;
+    none)
+      # A new network that needed no change is logged too, so that the log shows every time a
+      # manual setting could have been reset.
+      if [ "$settled" = yes ] && [ "$changed" = yes ]; then
+        log_line "$where: $reason; routers: $routers"
+      fi
+      ;;
+  esac
+  # Not reached after a failure above, so that the next run tries again.
+  if [ "$settled" = yes ]; then
+    remember "$signature"
+  fi
+}
+
+show_status() {
+  survey no
+  echo "config:       $config$([ -r "$config" ] || echo ' (missing)')"
+  echo "home routers: ${HOME_GATEWAY_MACS[*]+${HOME_GATEWAY_MACS[*]}}"
+  echo "routers seen:"
+  if [ -n "$gws" ]; then
+    echo "$gws" | while read -r iface router mac; do
+      echo "  $iface  $router  $mac"
+    done
+  else
+    echo "  (none)"
+  fi
+  echo "location:     $where"
+  echo "network:      $([ "$changed" = yes ] && echo "changed since the rule was last applied" || echo "unchanged since the rule was last applied")"
+  echo "tailscale:    ${backend:-not reachable}, exit node $([ -n "$current" ] && echo on || echo off)"
+  echo "would do:     $([ "$action" = none ] && echo nothing || echo "turn exit node $action") ($reason)"
+}
+
+case "${1:-run}" in
+  run)
+    case "${2:-}" in
+      '') apply no ;;
+      --force) apply yes ;;
+      *)
+        echo "usage: $prog run [--force]" >&2
+        exit 64
+        ;;
+    esac
+    ;;
+  status) show_status ;;
+  pause)
+    mkdir -p "$config_dir" && : >"$paused" && log_line "paused" && echo "$prog: paused"
+    ;;
+  resume)
+    rm -f "$paused" && log_line "resumed" && echo "$prog: resumed" && apply yes
+    ;;
+  *)
+    echo "usage: $prog [run [--force]|status|pause|resume]" >&2
+    exit 64
+    ;;
+esac

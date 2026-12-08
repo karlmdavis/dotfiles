@@ -1,0 +1,31 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+
+##
+# (Re)loads the LaunchAgent that runs tailscale-exit-node-auto, so that a new or edited plist takes
+# effect without logging out.
+#
+# The plist's content hash is rendered into this script, which is what makes chezmoi re-run it when
+# the plist changes. It is a run_onchange_after_ script so that the plist and the script it starts
+# are already in place.
+#
+# plist hash: {{ include "private_Library/private_LaunchAgents/local.tailscale-exit-node-auto.plist.tmpl" | sha256sum }}
+##
+
+set -euo pipefail
+
+label=local.tailscale-exit-node-auto
+plist="$HOME/Library/LaunchAgents/$label.plist"
+domain="gui/$(id -u)"
+
+# Over SSH with nobody logged in at the screen there is no gui domain to load into; the agent then
+# loads by itself at the next login, as every plist in ~/Library/LaunchAgents does.
+if ! launchctl print "$domain" >/dev/null 2>&1; then
+  echo "tailscale-exit-node-auto: no GUI session; the agent will load at next login."
+  exit 0
+fi
+
+# Not loaded yet on a first run, which is fine.
+launchctl bootout "$domain/$label" 2>/dev/null || true
+launchctl bootstrap "$domain" "$plist"
+{{- end }}

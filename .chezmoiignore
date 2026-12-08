@@ -36,6 +36,9 @@ Library/
 .hammerspoon/
 # Shared package behind the (macOS-only) SwiftBar plugin + AeroSpace HUD.
 .local/lib/aerospace-workspaces/
+# Tailscale exit node switcher: reads the macOS network store, run by a LaunchAgent.
+.local/bin/tailscale-exit-node-auto
+.config/tailscale-exit-node-auto/
 {{ end }}
 {{- if ne .chezmoi.os "linux" }}
 # Only apply Linux-only files when we're _actually on_ Linux.
