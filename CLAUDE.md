@@ -98,6 +98,8 @@ The repository uses a sophisticated template hierarchy:
     Since macOS 26.4 the system makes the user confirm each change in a dialog and nothing can
     pre-approve it, so the script sets only the types whose default differs, and an apply with
     nobody at the screen waits on those dialogs.
+    For that reason the script is left out altogether on the `headless_hosts` listed in
+    `.chezmoidata/hosts.yaml`.
 
 **Obsidian (macOS):**
 - Installed by the `obsidian` cask in the package manifest, which also links the `obsidian` command.

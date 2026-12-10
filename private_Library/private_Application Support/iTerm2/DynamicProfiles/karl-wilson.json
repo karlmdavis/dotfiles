@@ -1,0 +1,10 @@
+{
+  "Profiles": [{
+    "Name" : "karl@wilson",
+    "Guid" : "A66E5E02-7CC5-44CF-B1F1-76A4F1EF5915",
+    "Dynamic Profile Parent Name" : "zellij",
+    "Command" : "/bin/sh -c 'while :; do ssh -t -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectTimeout=10 karl@wilson.tail26736d.ts.net; [ $? -eq 255 ] || exit 0; echo \"[ssh] Connection lost; retrying in 5 seconds (Ctrl-C to give up).\"; sleep 5; done'",
+    "Custom Command" : "Yes",
+    "Title Components" : 64
+  }]
+}

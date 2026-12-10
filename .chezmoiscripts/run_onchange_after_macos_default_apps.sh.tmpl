@@ -1,4 +1,4 @@
-{{- if eq .chezmoi.os "darwin" -}}
+{{- if and (eq .chezmoi.os "darwin") (not (has .chezmoi.hostname .headless_hosts)) -}}
 #!/bin/bash
 
 ##
@@ -17,7 +17,8 @@
 # waits for the answer; there is no supported way to pre-approve. So only the types whose default
 # actually differs are set: the first run on a machine costs one click per type, and later runs cost
 # one click per type added to the list. A `chezmoi apply` with nobody at the screen (e.g. over SSH)
-# waits on those dialogs.
+# waits on those dialogs, which is why this script renders as empty (so chezmoi skips it entirely) on
+# the machines listed as `headless_hosts` in `.chezmoidata/hosts.yaml`.
 ##
 
 set -euo pipefail

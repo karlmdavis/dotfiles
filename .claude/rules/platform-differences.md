@@ -1,6 +1,8 @@
 # Platform differences
 
-This repo manages dotfiles for macOS (`mantis`) and Ubuntu (`eddings`, `krout`).
+This repo manages dotfiles for macOS (`mantis`, `wilson`, `scaleway-mini`) and Ubuntu (`eddings`, `krout`).
+`wilson` is headless: it is listed in `.chezmoidata/hosts.yaml` as one of the `headless_hosts`, which a
+  template can test (`has .chezmoi.hostname .headless_hosts`) to leave out anything that waits on a dialog.
 When an app, tool, or config differs across those platforms, pick the right mechanism
   from the four scenarios below.
 Companion to [`file-placement.md`](file-placement.md) — that one says **where** a file

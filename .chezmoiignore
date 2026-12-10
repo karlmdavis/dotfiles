@@ -58,6 +58,7 @@ Library/Application Support/iTerm2/README.md
 Library/Application Support/iTerm2/CLAUDE.md
 {{- if .isCMS }}
 Library/Application Support/iTerm2/DynamicProfiles/karl-scaleway-mini.json
+Library/Application Support/iTerm2/DynamicProfiles/karl-wilson.json
 Library/Application Support/iTerm2/DynamicProfiles/karl-eddings.json
 Library/Application Support/iTerm2/DynamicProfiles/karl-mantis.json
 Library/Application Support/iTerm2/DynamicProfiles/work-wifi-longview.json

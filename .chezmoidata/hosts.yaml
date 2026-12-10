@@ -1,0 +1,9 @@
+##
+# Facts about particular machines, keyed on their short hostname (`.chezmoi.hostname`).
+##
+
+# Machines that normally have nobody at the screen: they're reached over SSH, and `chezmoi apply` is
+# usually run on them unattended (e.g. by Ansible). Anything that would open a dialog and wait for a
+# click is left out on these.
+headless_hosts:
+  - wilson
