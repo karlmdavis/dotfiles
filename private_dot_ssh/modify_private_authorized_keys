@@ -2,7 +2,7 @@
 # chezmoi modify_ script for ~/.ssh/authorized_keys.
 #
 # chezmoi pipes the live target file in on stdin and replaces the target with
-# our stdout. We guarantee the two canonical public keys below are present,
+# our stdout. We guarantee the canonical public keys below are present,
 # normalize their comment field to the canonical value, and leave every other
 # line (other keys, options-prefixed entries, comments, blank lines) untouched.
 # Match is by key blob (field 2), which uniquely identifies the key.
@@ -14,11 +14,19 @@ BEGIN {
 
   type[++n] = "ssh-ed25519"
   blob[n]    = "AAAAC3NzaC1lZDI1NTE5AAAAIHlQsv8b+QzmbAKky9AJ14n0ZnqhYwe2Wont3jWuGoRF"
-  comment[n] = "karl@justdavis.com"
+  comment[n] = "karl-mantis"
 
   type[++n] = "ecdsa-sha2-nistp256"
   blob[n]    = "AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEzoHynGA3rnwhji/xbIPzyzeelhXwxvJynckxuwyylMqOBD2mIVZR63Zn6J5gZbQMNcgGXPrvr4HgCVO0QBp5E="
-  comment[n] = "karl-iphone-faceid-key"
+  comment[n] = "karl-iphone-12-pro-max"
+
+  type[++n] = "ecdsa-sha2-nistp256"
+  blob[n]    = "AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBKUlRKH891LQPwqLLg853qVpR63MdNVm7HDYd4Exc2V4POlUYPcPeA5a+xfaBhlay7H91qu/uGm6s9wOWl6nJNs="
+  comment[n] = "karl-ipad-pro-11-gen-3"
+
+  type[++n] = "ecdsa-sha2-nistp256"
+  blob[n]    = "AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBKJeDRV7e3rj1DJF76mt2TzuT5UAXx0SYHszUO4zeOe/WPKUBUDiVw7QxZCgsQ/eihH+12GKlkKfssm0utawd6A="
+  comment[n] = "karl-iphone-duo"
 
   for (i = 1; i <= n; i++) {
     by_blob[blob[i]] = i
