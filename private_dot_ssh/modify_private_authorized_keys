@@ -16,6 +16,10 @@ BEGIN {
   blob[n]    = "AAAAC3NzaC1lZDI1NTE5AAAAIHlQsv8b+QzmbAKky9AJ14n0ZnqhYwe2Wont3jWuGoRF"
   comment[n] = "karl-mantis"
 
+  type[++n] = "ssh-ed25519"
+  blob[n]    = "AAAAC3NzaC1lZDI1NTE5AAAAINJphMa9WYUxPu0OgrsLQqcH58+AUhfsHWBIfGs3b+hG"
+  comment[n] = "karl-eddings"
+
   type[++n] = "ecdsa-sha2-nistp256"
   blob[n]    = "AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEzoHynGA3rnwhji/xbIPzyzeelhXwxvJynckxuwyylMqOBD2mIVZR63Zn6J5gZbQMNcgGXPrvr4HgCVO0QBp5E="
   comment[n] = "karl-iphone-12-pro-max"
