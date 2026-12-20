@@ -243,6 +243,16 @@ This repository also manages Claude Code configuration for consistent setup acro
     is the canonical statement of the merge rules (in short: objects recurse, lists union, scalars
     replace, and a broken overlay aborts the apply rather than dropping settings).
 
+**Hooks** (registered in the settings template above):
+- `~/.local/lib/claude-name-session.sh` - `UserPromptSubmit` hook that names a session
+    `<project>: <description>`, e.g. `dotfiles: ssh keys for duo`, so `/rename` is only needed to
+    improve on it.
+    The description is Claude Code's own generated title, reworded; the project is the
+    repository's name (from the `origin` URL, else the main repository's directory), so a worktree
+    or subdirectory is named after its repository, and the working directory's name elsewhere.
+    A session that already has a custom title is left alone.
+    Tested by `test/claude/claude-name-session.bats`.
+
 **Custom Slash Commands:**
 - `~/.claude/commands/pr-quality-loop.md` - CI monitoring and fixing loop.
 - `~/.claude/commands/pr-merge.md` - Squash merge PR and clean up local branch.

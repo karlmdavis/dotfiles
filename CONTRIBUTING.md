@@ -80,7 +80,8 @@ mise run ci                 # Lint + test in parallel
     invocation; no external mocks needed.
 - `private_dot_local/lib/aerospace-workspaces/tests/` - AeroSpace workspace indicator + HUD
     (pytest).
-- `test/claude/` - Tests for the Claude Code `modify_settings.json.tmpl` merge script (bats).
+- `test/claude/` - Tests for the Claude Code `modify_settings.json.tmpl` merge script, the status
+    line, and the hook scripts `check-mise-usage.sh` and `claude-name-session.sh` (bats).
 
 ## Pre-commit Hooks
 

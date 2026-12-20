@@ -229,6 +229,18 @@ TEMPLATE: Final = r"""
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            {{- /* Names the session "<project>: <description>"; see the script's header. */}}
+            "type": "command",
+            "command": "{{ .chezmoi.homeDir }}/.local/lib/claude-name-session.sh",
+            "args": []
+          }
+        ]
+      }
     ]
   }
 }
