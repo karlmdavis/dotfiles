@@ -26,6 +26,8 @@ packages:
         - gh
         # Syntax-aware structural diff (Rust impl); behind `git ddiff` etc. and `chezmoi-ddiff`.
         - difftastic
+        # Disk usage analyzer, faster replacement for ncdu (Rust impl); `dua i` for the interactive TUI.
+        - dua-cli
         # Resilient SSH replacement that survives suspend/wake and network changes (mosh.org).
         - mosh
         # Basic command line utility for downloading web content.
@@ -101,6 +103,8 @@ packages:
         - gh
         # Syntax-aware structural diff (Rust impl); behind `git ddiff` etc. and `chezmoi-ddiff`.
         - difftastic
+        # Disk usage analyzer, faster replacement for ncdu (Rust impl); `dua i` for the interactive TUI.
+        - dua-cli
         # JSON parsing utility for shell scripts.
         - jq
         # Polyglot tool version manager (asdf-style, Rust impl); shells activate it from rc files.
